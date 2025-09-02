@@ -1,24 +1,681 @@
-<!-- 作業追蹤系統：可直接貼到 Google 協作平台「嵌入→內嵌程式碼」 -->
-<div style="font-family:'Microsoft JhengHei',sans-serif;">
-  <div style="position:relative; border-radius:16px; padding:32px 24px; min-height:260px;
-              background:radial-gradient(600px 300px at 0% 0%, rgba(255,209,97,.25), transparent 60%),
-                         radial-gradient(600px 300px at 100% 0%, rgba(255,123,84,.18), transparent 60%),
-                         linear-gradient(135deg,#fffaf5 0%, #fff3e6 100%);
-              border:1px solid rgba(0,0,0,.06);">
-    <div style="position:absolute; right:-60px; top:-60px; width:200px; height:200px; border-radius:50%;
-                background:conic-gradient(from 180deg, #ffd361, #ffb26b, #ff7b54, #ffd361); opacity:.18; filter:blur(4px);"></div>
-    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
-      <div style="width:60px; height:60px; border-radius:16px; display:grid; place-items:center; font-size:32px;
-                  background:linear-gradient(135deg,#ffb26b,#ffd361); box-shadow:0 10px 30px rgba(0,0,0,.15);">🌰</div>
-      <div>
-        <h2 style="margin:0; font-weight:900; line-height:1.15; font-size:32px; color:#3b2b1f;">📝 作業追蹤系統</h2>
-        <p style="margin:4px 0 0 0; font-weight:700; font-size:16px; color:#815a35;">松林國小 ‧ 三年甲班 ‧ 114學年度上學期</p>
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>📚 作業繳交系統｜總覽＋24點點＋姓名＋名單管理（精簡版面）</title>
+  <!-- 圖示 -->
+ <link rel="icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/270f.svg">
+  <meta name="description" content="精簡版作業繳交管理系統，支援24人狀態循環與名單管理，支援GitHub Pages部署">
+  <!-- 圖示 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <style>
+    /* ============================================================
+       🧡 暖色系主題（Bootswatch-like）
+       ============================================================ */
+    :root{
+      --bg:#fffaf5; --card:#fff; --muted:#7a7a7a;
+      --primary:#ff7b54; --accent:#ffd361; --success:#24b36b; --danger:#f57c00;
+      --ring:rgba(255,123,84,.35); --shadow:0 8px 30px rgba(0,0,0,.08); --radius:16px;
+
+      /* Detail：24 點點（可由滑桿調整） */
+      --grid-gap:10px; --grid-pad:10px; --seat:56px; --seat-font:16px; --title-font:20px;
+
+      /* 表格色 */
+      --tbl-border:rgba(0,0,0,.08); --tbl-head:#fff3e6; --tbl-alt:#fffaf0; --tbl-hover:#fff1d6;
+    }
+
+    /* ✅ 版面健保與字型 */
+    *{ box-sizing:border-box; }
+    input, select, textarea{ max-width:100%; }
+    html, body{ height:100%; }
+    body{
+      margin:0;
+      font-family:"Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans";
+      background: radial-gradient(1200px 800px at 20% -10%, #fff1e6 0%, transparent 70%),
+                  radial-gradient(1000px 600px at 110% 10%, #fff7d6 0%, transparent 60%), var(--bg);
+      color:#2b2b2b;
+    }
+
+    .wrap{ max-width:1200px; margin:0 auto; padding:16px 12px 96px; }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{ width:48px; height:48px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:24px;
+      background:linear-gradient(135deg, var(--primary), var(--accent)); box-shadow:var(--shadow); }
+    h1{ margin:0; font-size:clamp(18px,2.2vw,24px); font-weight:800; line-height:1.2; }
+    .muted{ color:var(--muted); font-size:12px; }
+    .badge{ display:inline-flex; gap:6px; align-items:center; padding:6px 10px; border-radius:999px; background:#fff; border:1px solid rgba(0,0,0,.08); font-size:12px; font-weight:800; }
+
+    .card{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid rgba(0,0,0,.04); padding:12px; margin-bottom:10px; }
+    .card h2{ margin:0 0 8px; font-size:16px; display:flex; align-items:center; gap:8px; }
+    .row{ display:grid; gap:8px; grid-template-columns:repeat(12, 1fr); }
+    .field{ grid-column:span 12; display:flex; flex-direction:column; gap:4px; }
+    @media (min-width:720px){ .sm-6{ grid-column:span 6; } .sm-4{ grid-column:span 4; } .sm-3{ grid-column:span 3; } .sm-2{ grid-column:span 2; } }
+    label{ font-weight:700; font-size:13px; }
+    input[type="text"], input[type="date"], select, textarea{
+      background:#fff; border:1px solid rgba(0,0,0,.12); border-radius:10px; padding:10px; font-size:14px; outline:none; transition:.2s ease;
+    }
+    input:focus, select:focus, textarea:focus{ border-color:var(--primary); box-shadow:0 0 0 6px var(--ring); }
+    .actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+    .btn{ border:none; border-radius:999px; padding:8px 14px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+      background:var(--primary); color:#fff; box-shadow:var(--shadow); font-size:14px; transition:transform .05s, filter .2s, background .2s; }
+    .btn:hover{ filter:brightness(1.03); } .btn:active{ transform:translateY(1px); }
+    .btn.outline{ background:#fff; color:var(--primary); border:2px solid var(--primary); }
+    .btn.ghost{ background:#fff; color:#444; border:1px dashed rgba(0,0,0,.15); }
+    .btn.warn{ background:var(--danger); }
+    .btn.secondary{ background:var(--accent); color:#111; }
+
+    .view{ display:none; } .view.show{ display:block; }
+
+    /* Dashboard 表格 */
+    .toolbar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .toolbar input[type="text"]{ flex:1; min-width:200px; }
+    .table-wrap{ overflow:auto; border-radius:12px; border:1px solid var(--tbl-border); background:#fff; }
+    table{ width:100%; border-collapse:collapse; font-size:14px; }
+    thead th{ position:sticky; top:0; background:var(--tbl-head); text-align:left; padding:10px; border-bottom:1px solid var(--tbl-border); white-space:nowrap; cursor:pointer; }
+    tbody td{ padding:10px; border-bottom:1px solid var(--tbl-border); }
+    tbody tr:nth-child(odd){ background:var(--tbl-alt); }
+    tbody tr:hover{ background:var(--tbl-hover); }
+    .pill{ display:inline-flex; gap:6px; align-items:center; padding:4px 8px; border-radius:999px; border:1px solid rgba(0,0,0,.06); font-weight:800; }
+    .p-gray{ background:#eee; color:#555; } .p-yellow{ background:#ffe480; color:#5a4a00; }
+    .p-orange{ background:#ffb26b; color:#4a2a00; } .p-green{ background:#9be9be; color:#064b2b; }
+
+    /* Detail：標頭＋24點點（含姓名） */
+    .assignment-bar{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; margin:8px 0 4px; }
+    .assignment-bar .title{ font-size:clamp(16px,2vw,18px); font-weight:900; display:flex; gap:8px; align-items:center; }
+    .chip{ display:inline-flex; gap:6px; align-items:center; padding:4px 8px; border-radius:999px; background:#fff2e8; color:#7a3e00; border:1px solid #ffd3bd; font-size:11px; font-weight:800; }
+    .legend{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:#fff; border:1px solid rgba(0,0,0,.06); border-radius:10px; padding:6px 8px; font-size:12px; }
+    .dot{ width:12px; height:12px; border-radius:50%; border:1px solid rgba(0,0,0,.18); display:inline-block; margin-right:6px; }
+
+    .grid{ display:grid; gap:var(--grid-gap); grid-template-columns:repeat(6, minmax(0,1fr));
+      background:linear-gradient(180deg,#fff 0%,#fff7ee 100%); border:1px solid rgba(0,0,0,.05); border-radius:var(--radius); padding:var(--grid-pad); box-shadow:var(--shadow); }
+    @media (max-width:680px){ .grid{ grid-template-columns:repeat(6, 1fr); } }
+    @media (max-width:460px){ .grid{ grid-template-columns:repeat(6, 1fr); } }
+
+    /* 👧👦 座位項：圓點＋姓名（精簡） */
+    .seatItem{ display:flex; align-items:center; gap:8px; min-width:0; }
+    .seat{ width:var(--seat); height:var(--seat); border-radius:50%; display:grid; place-items:center; font-weight:900; font-size:var(--seat-font);
+      border:2px solid rgba(0,0,0,.06); cursor:pointer; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,.07); transition:transform .06s, box-shadow .2s, filter .2s; flex:0 0 auto; }
+    .seat:active{ transform:scale(.98); }
+    .s0{ background:#e6e6e6; color:#4a4a4a; } .s1{ background:#ffe480; color:#5a4a00; }
+    .s2{ background:#ffb26b; color:#4a2a00; } .s3{ background:#9be9be; color:#064b2b; }
+    .seatName{ flex:1 1 auto; font-size:13px; font-weight:800; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .seatNo{ font-size:11px; color:#666; margin-right:4px; }
+
+    /* 👥 名單管理：更緊湊＋不超出＋可捲動 */
+    .roster-wrapper{ max-height: 56vh; overflow:auto; border:1px solid rgba(0,0,0,.06); border-radius:12px; padding:10px; background:#fff; }
+    .roster-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); /* ✅ 自動換行不超出 */
+      gap:8px;
+    }
+    .roster-item{ display:flex; align-items:center; gap:6px; background:#fff; border:1px solid rgba(0,0,0,.06); border-radius:10px; padding:6px; }
+    .badge-no{ min-width:24px; height:24px; border-radius:999px; display:grid; place-items:center; font-weight:900; font-size:12px;
+      background:#ffe8cc; color:#6b3f00; border:1px solid #ffd2a3; }
+    .roster-item input{ flex:1 1 auto; padding:6px 8px; border-radius:8px; border:1px solid rgba(0,0,0,.12); font-size:13px; }
+
+    /* 「一次貼上」區塊：預設收合，避免遮擋 */
+    details{ border:1px dashed rgba(0,0,0,.15); border-radius:10px; background:#fff; padding:10px; }
+    details summary{ cursor:pointer; font-weight:800; }
+    details[open]{ background:#fffdf6; }
+
+    footer{
+      position:fixed; left:0; right:0; bottom:0; padding:6px 10px; background:rgba(255,245,235,.88);
+      border-top:1px solid rgba(0,0,0,.06); backdrop-filter:blur(6px); font-size:12px; color:#5a3d21;
+    }
+    footer a{ color:#a64d00; font-weight:800; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">✏️</div>
+        <div>
+          <h1><i class="bi bi-journal-check"></i> 作業繳交系統 <span class="muted">｜總覽＋24 點點（含姓名）＋名單管理</span></h1>
+          <div class="muted">狀態循環：灰＝未繳 → 黃＝已繳 → 橘＝需訂正 → 綠＝完成 →（回到）灰</div>
+        </div>
       </div>
-    </div>
-    <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:12px;">
-      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.08);font-weight:800;font-size:13px;"><span style='color:#ff7b54'>🎓</span>松果星球</span>
-      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.08);font-weight:800;font-size:13px;"><span style='color:#ff7b54'>🧑‍🏫</span>導師:邱弋靚</span>
-      <span style="display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,.08);font-weight:800;font-size:13px;"><span style='color:#ff7b54'>📅</span>114-1</span>
-    </div>
+      <div class="badge"><i class="bi bi-hdd-network"></i> LocalStorage 自動儲存</div>
+    </header>
+
+    <!-- ======================= View 1：Dashboard ======================= -->
+    <section id="view-dashboard" class="view show">
+      <div class="card">
+        <h2><i class="bi bi-gear-wide-connected"></i> 建立作業</h2>
+        <div class="row">
+          <div class="field sm-4">
+            <label for="ipTeacher">老師姓名</label>
+            <input id="ipTeacher" type="text" placeholder="例：邱老師" />
+          </div>
+          <div class="field sm-5">
+            <label for="ipTitle">作業名稱</label>
+            <input id="ipTitle" type="text" placeholder="例：數學第3課練習（二）" />
+          </div>
+          <div class="field sm-3">
+            <label for="ipDate">日期</label>
+            <input id="ipDate" type="date" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btnCreate"><i class="bi bi-plus-circle"></i> 建立作業</button>
+          <button class="btn ghost" id="btnExport"><i class="bi bi-download"></i> 匯出 JSON</button>
+          <label class="btn ghost" for="fileImport" style="cursor:pointer;"><i class="bi bi-upload"></i> 匯入 JSON</label>
+          <input id="fileImport" type="file" accept="application/json" hidden />
+          <button class="btn warn" id="btnResetAll"><i class="bi bi-exclamation-triangle"></i> 全部清除</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><i class="bi bi-bar-chart-line"></i> 作業清單總覽</h2>
+        <div class="toolbar">
+          <input id="kw" type="text" placeholder="搜尋作業名稱或日期…" />
+          <select id="selTeacher" title="依老師篩選">
+            <option value="">（全部老師）</option>
+          </select>
+          <button class="btn secondary" id="btnSortDate"><i class="bi bi-sort-down"></i> 依日期排序</button>
+          <button class="btn secondary" id="btnSortRate"><i class="bi bi-sort-numeric-down"></i> 依完成率排序</button>
+        </div>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table id="tblDashboard">
+            <thead>
+              <tr>
+                <th data-sort="title">作業名稱</th>
+                <th data-sort="date">日期</th>
+                <th data-sort="teacher">老師</th>
+                <th>未繳</th>
+                <th>已繳</th>
+                <th>訂正</th>
+                <th>完成</th>
+                <th data-sort="doneRate">完成率</th>
+              </tr>
+            </thead>
+            <tbody><!-- JS --></tbody>
+          </table>
+        </div>
+        <div class="muted" style="margin-top:6px;">提示：點擊任一列可進入該作業的 24 點點頁面（含姓名）。</div>
+      </div>
+
+      <!-- 🆕 名單管理（預設收合，需要時再打開） -->
+      <div class="card">
+        <h2><i class="bi bi-people"></i> 名單管理 <span class="muted">（座號 1–24，預設收合，有需要再打開編輯）</span></h2>
+        <div class="actions">
+          <button class="btn outline" id="btnToggleRoster"><i class="bi bi-chevron-double-down"></i> 展開 / 收合 名單管理</button>
+        </div>
+        <div id="rosterPanel" style="display:none; margin-top:8px;">
+          <div class="row">
+            <div class="field sm-6">
+              <label>逐一編輯（更緊湊，不超出版面）</label>
+              <div class="roster-wrapper">
+                <div id="rosterGrid" class="roster-grid"><!-- JS 產生 1..24 輸入格 --></div>
+              </div>
+            </div>
+            <div class="field sm-6">
+              <label>一次貼上（不會遮擋編輯區）</label>
+              <details>
+                <summary><i class="bi bi-clipboard"></i> 展開貼上區與範例</summary>
+                <div style="margin-top:8px;">
+                  <textarea id="taBulk" rows="10" placeholder="例如：&#10;1 楊宸煦&#10;2 張宸曄&#10;3 詹傑安&#10;..."></textarea>
+                  <div class="actions">
+                    <button class="btn ghost" id="btnApplyBulk"><i class="bi bi-clipboard-check"></i> 套用貼上</button>
+                    <button class="btn ghost" id="btnRosterReset"><i class="bi bi-arrow-counterclockwise"></i> 重設預設名單</button>
+                    <button class="btn" id="btnRosterSave"><i class="bi bi-save2"></i> 儲存名單</button>
+                  </div>
+                  <div class="muted">格式：每行一位，可寫「座號 空白 姓名」或只寫姓名；會自動對應 1–24。</div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= View 2：Detail ======================= -->
+    <section id="view-detail" class="view">
+      <div class="actions" style="margin-bottom:8px;">
+        <button class="btn outline" id="btnBack"><i class="bi bi-arrow-left"></i> 返回作業清單</button>
+        <button class="btn secondary" id="btnRename"><i class="bi bi-pencil-square"></i> 重新命名</button>
+        <button class="btn warn" id="btnDelete"><i class="bi bi-trash3"></i> 刪除作業</button>
+      </div>
+
+      <div class="assignment-bar">
+        <div class="title">
+          <span id="curTitle">（尚未選擇）</span>
+          <span class="chip"><i class="bi bi-person-badge"></i> <span id="curTeacher">--</span></span>
+          <span class="chip"><i class="bi bi-calendar2-week"></i> <span id="curDate">--/--</span></span>
+        </div>
+        <div class="legend">
+          <span><span class="dot" style="background:#e6e6e6;"></span> 未繳</span>
+          <span><span class="dot" style="background:#ffe480;"></span> 已繳</span>
+          <span><span class="dot" style="background:#ffb26b;"></span> 需訂正</span>
+          <span><span class="dot" style="background:#9be9be;"></span> 完成</span>
+        </div>
+      </div>
+
+      <!-- 縮放滑桿 -->
+      <div class="card">
+        <div class="row">
+          <div class="field sm-6">
+            <label for="uiScale">介面縮放（XS~XL）</label>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="width:32px; text-align:center;">XS</span>
+              <input id="uiScale" type="range" min="1" max="5" step="1" value="3" style="flex:1;">
+              <span style="width:32px; text-align:center;">XL</span>
+            </div>
+            <div class="muted" style="margin-top:4px;">目前：<b id="scaleLabel">M（預設）</b>．會記住設定</div>
+          </div>
+          <div class="field sm-3">
+            <label>&nbsp;</label>
+            <div class="actions">
+              <button class="btn ghost" id="btnScaleReset"><i class="bi bi-arrow-counterclockwise"></i> 恢復預設</button>
+            </div>
+          </div>
+          <div class="field sm-3">
+            <label>&nbsp;</label>
+            <div class="actions">
+              <button class="btn ghost" id="btnClearStates"><i class="bi bi-eraser"></i> 本作業全部重設</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 24 點點＋姓名 -->
+      <section class="grid" id="seatGrid"><!-- JS --></section>
+    </section>
   </div>
-</div>
+
+  <footer>
+    小秘訣：總覽頁可搜尋/排序/依老師篩選；點一列進入 24 點點頁面（含姓名）。完成後可用
+    <a href="https://go.emaker.tw" target="_blank" rel="noopener">go.emaker.tw</a> 分享到班網。
+  </footer>
+
+  <script>
+    /* ============================================================
+       🧠 資料模型
+       storageKey = "homeworkRegistry_v5"
+       assignment: { id, title, date, teacher, states:number[24] }
+       roster: string[24]
+       ============================================================ */
+    const storageKey = "homeworkRegistry_v5";
+    const scaleKey   = "homeworkRegistry_uiScale_v1";
+
+    // 預設名單（依您提供）
+    const defaultRoster = [
+      "楊宸煦","張宸曄","詹傑安","蔡竣安","陳秉傳","周品睿",
+      "廖森緒","廖森淨","謝宇翔","陳翊帆","徐薪智","王渝竣",
+      "郭皓陞","楊尚穎","林冠葦","楊芠沛","周艾霓","杜瑋宓",
+      "李姿青","謝伊琁","黃于緁","林昀禾","薛采緹","萬紫媗"
+    ];
+
+    const defaultData = () => ({ assignments:{}, order:[], currentId:null, roster:[...defaultRoster] });
+    let state = load();
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(storageKey);
+        if(!raw) return defaultData();
+        const parsed = JSON.parse(raw);
+        if(!parsed.assignments || !parsed.order) return defaultData();
+        if(!Array.isArray(parsed.roster) || parsed.roster.length!==24) parsed.roster=[...defaultRoster];
+        return parsed;
+      }catch(e){ console.warn("載入失敗，使用預設。", e); return defaultData(); }
+    }
+    function save(){ localStorage.setItem(storageKey, JSON.stringify(state)); }
+
+    /* ============================================================
+       🔗 DOM
+       ============================================================ */
+    const viewDashboard = document.getElementById("view-dashboard");
+    const viewDetail    = document.getElementById("view-detail");
+
+    // 建立作業區
+    const ipTeacher = document.getElementById("ipTeacher");
+    const ipTitle   = document.getElementById("ipTitle");
+    const ipDate    = document.getElementById("ipDate");
+    const btnCreate = document.getElementById("btnCreate");
+    const btnExport = document.getElementById("btnExport");
+    const btnResetAll = document.getElementById("btnResetAll");
+    const fileImport = document.getElementById("fileImport");
+
+    // Dashboard 工具列與表格
+    const kw = document.getElementById("kw");
+    const selTeacher = document.getElementById("selTeacher");
+    const btnSortDate = document.getElementById("btnSortDate");
+    const btnSortRate = document.getElementById("btnSortRate");
+    const tblBody = document.querySelector("#tblDashboard tbody");
+
+    // Detail
+    const btnBack = document.getElementById("btnBack");
+    const btnRename = document.getElementById("btnRename");
+    const btnDelete = document.getElementById("btnDelete");
+    const btnClearStates = document.getElementById("btnClearStates");
+    const curTitle = document.getElementById("curTitle");
+    const curTeacher = document.getElementById("curTeacher");
+    const curDate = document.getElementById("curDate");
+    const seatGrid = document.getElementById("seatGrid");
+
+    // 縮放
+    const uiScale = document.getElementById("uiScale");
+    const scaleLabel = document.getElementById("scaleLabel");
+    const btnScaleReset = document.getElementById("btnScaleReset");
+
+    // 名單管理
+    const btnToggleRoster = document.getElementById("btnToggleRoster");
+    const rosterPanel = document.getElementById("rosterPanel");
+    const rosterGrid = document.getElementById("rosterGrid");
+    const taBulk = document.getElementById("taBulk");
+    const btnApplyBulk = document.getElementById("btnApplyBulk");
+    const btnRosterReset = document.getElementById("btnRosterReset");
+    const btnRosterSave = document.getElementById("btnRosterSave");
+
+    /* ============================================================
+       共用
+       ============================================================ */
+    function currentAssignment(){
+      if(!state.currentId) return null;
+      return state.assignments[state.currentId] || null;
+    }
+    function calcCounts(a){
+      const c = { s0:0, s1:0, s2:0, s3:0 };
+      (a.states || []).forEach(v=>{
+        if(v===0) c.s0++; else if(v===1) c.s1++; else if(v===2) c.s2++; else if(v===3) c.s3++;
+      });
+      return c;
+    }
+    function escapeHtml(s){
+      return (s||"").replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+    }
+
+    /* ============================================================
+       Dashboard：渲染 / 互動
+       ============================================================ */
+    let sortKey="date", sortAsc=true;
+
+    function refreshTeacherOptions(){
+      const set = new Set();
+      state.order.forEach(id=>{
+        const a = state.assignments[id];
+        if(a && a.teacher) set.add(a.teacher);
+      });
+      const cur = selTeacher.value;
+      selTeacher.innerHTML = `<option value="">（全部老師）</option>`;
+      [...set].sort().forEach(t=>{
+        const opt = document.createElement("option");
+        opt.value = t; opt.textContent = t;
+        selTeacher.appendChild(opt);
+      });
+      selTeacher.value = cur || "";
+    }
+
+    function renderDashboard(){
+      refreshTeacherOptions();
+      const q = (kw.value||"").toLowerCase();
+      const teacherFilter = selTeacher.value;
+
+      let rows = state.order.map(id=>state.assignments[id]).filter(Boolean).map(a=>{
+        const counts = calcCounts(a);
+        const doneRate = Math.round(((counts.s3||0)/24)*100);
+        return { id:a.id, title:a.title||"未命名", date:a.date||"", teacher:a.teacher||"", ...counts, doneRate };
+      });
+
+      rows = rows.filter(r=>{
+        const matchQ = r.title.toLowerCase().includes(q) || r.date.toLowerCase().includes(q);
+        const matchT = !teacherFilter || r.teacher===teacherFilter;
+        return matchQ && matchT;
+      });
+
+      rows.sort((A,B)=>{
+        let x=A[sortKey], y=B[sortKey];
+        if(typeof x==="string" && typeof y==="string"){ x=x||""; y=y||""; }
+        if(x<y) return sortAsc? -1:1;
+        if(x>y) return sortAsc? 1:-1;
+        return 0;
+      });
+
+      tblBody.innerHTML = "";
+      rows.forEach(r=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td style="font-weight:800;">${escapeHtml(r.title)}</td>
+          <td>${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.teacher)}</td>
+          <td><span class="pill p-gray">${r.s0}</span></td>
+          <td><span class="pill p-yellow">${r.s1}</span></td>
+          <td><span class="pill p-orange">${r.s2}</span></td>
+          <td><span class="pill p-green">${r.s3}</span></td>
+          <td style="font-weight:800;">${r.doneRate}%</td>
+        `;
+        tr.style.cursor="pointer";
+        tr.title = "點擊進入此作業";
+        tr.addEventListener("click", ()=>{
+          state.currentId = r.id; save();
+          switchToDetail();
+        });
+        tblBody.appendChild(tr);
+      });
+    }
+
+    kw.addEventListener("input", renderDashboard);
+    selTeacher.addEventListener("change", renderDashboard);
+    btnSortDate.addEventListener("click", ()=>{ sortKey="date"; sortAsc=!sortAsc; renderDashboard(); });
+    btnSortRate.addEventListener("click", ()=>{ sortKey="doneRate"; sortAsc=!sortAsc; renderDashboard(); });
+
+    btnCreate.addEventListener("click", ()=>{
+      const teacher = (ipTeacher.value||"").trim();
+      const title   = (ipTitle.value||"").trim();
+      const date    = ipDate.value||"";
+      if(!title){ alert("請先輸入作業名稱"); return; }
+      const id = "a_" + Date.now().toString(36);
+      state.assignments[id] = { id, title, date, teacher, states:Array(24).fill(0) };
+      state.order.unshift(id);
+      state.currentId = id;
+      ipTitle.value=""; ipDate.value="";
+      save(); renderDashboard(); switchToDetail();
+    });
+
+    btnExport.addEventListener("click", ()=>{
+      const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href=url; a.download="homework_registry_backup.json";
+      document.body.appendChild(a); a.click();
+      setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 500);
+    });
+    fileImport.addEventListener("change", async e=>{
+      const f = e.target.files[0]; if(!f) return;
+      try{
+        const txt = await f.text();
+        const data = JSON.parse(txt);
+        if(!data.assignments || !data.order){ alert("匯入失敗：格式不正確"); return; }
+        if(!Array.isArray(data.roster) || data.roster.length!==24){
+          data.roster = state.roster && state.roster.length===24 ? state.roster : [...defaultRoster];
+        }
+        state = data; save(); renderDashboard(); alert("匯入成功！");
+      }catch(err){ console.error(err); alert("匯入失敗：不是正確的 JSON"); }
+      finally{ fileImport.value=""; }
+    });
+    btnResetAll.addEventListener("click", ()=>{
+      if(!confirm("確定要『全部清除』？此動作無法復原。")) return;
+      state = defaultData(); save(); renderDashboard();
+    });
+
+    /* ============================================================
+       Detail：24 點點＋姓名
+       ============================================================ */
+    function switchToDashboard(){
+      viewDetail.classList.remove("show");
+      viewDashboard.classList.add("show");
+      renderDashboard();
+    }
+    function switchToDetail(){
+      const a = currentAssignment();
+      if(!a){ alert("未找到作業，請先建立！"); return; }
+      curTitle.textContent = a.title || "未命名作業";
+      curTeacher.textContent = a.teacher || "--";
+      curDate.textContent = a.date || "--/--";
+
+      seatGrid.innerHTML = "";
+      for(let i=1;i<=24;i++){
+        const wrap = document.createElement("div");
+        wrap.className = "seatItem";
+        const btn = document.createElement("button");
+        btn.className = "seat s0";
+        btn.textContent = i;
+        btn.dataset.no = i;
+        const v = a.states[i-1]||0;
+        setSeatVisual(btn, v);
+        btn.addEventListener("click", onSeatClick);
+
+        const name = document.createElement("span");
+        name.className = "seatName";
+        name.title = `${i}. ${state.roster[i-1] || ""}`;
+        name.innerHTML = `<span class="seatNo">${i}</span>${escapeHtml(state.roster[i-1] || "")}`;
+
+        wrap.appendChild(btn); wrap.appendChild(name);
+        seatGrid.appendChild(wrap);
+      }
+
+      viewDashboard.classList.remove("show");
+      viewDetail.classList.add("show");
+    }
+    function onSeatClick(e){
+      const b = e.currentTarget;
+      const no = +b.dataset.no;
+      const a = currentAssignment();
+      if(!a){ alert("請先建立作業"); return; }
+      const idx = no-1;
+      const now = a.states[idx]||0;
+      const next = (now+1)%4;
+      a.states[idx]=next;
+      setSeatVisual(b,next);
+      save();
+    }
+    function setSeatVisual(btn,val){
+      btn.classList.remove("s0","s1","s2","s3");
+      btn.classList.add("s"+(val||0));
+    }
+    btnBack.addEventListener("click", switchToDashboard);
+    btnRename.addEventListener("click", ()=>{
+      const a = currentAssignment(); if(!a){ alert("未選擇作業"); return; }
+      const t = prompt("請輸入新的作業名稱：", a.title||"");
+      if(t===null) return;
+      a.title = (t||a.title).trim();
+      const d = prompt("請輸入新的日期（YYYY-MM-DD，可留空不變）：", a.date||"");
+      if(d!==null && d!=="") a.date=d;
+      const teacher = prompt("請輸入老師姓名（可留空不變）：", a.teacher||"");
+      if(teacher!==null && teacher!=="") a.teacher=teacher;
+      save(); switchToDetail();
+    });
+    btnDelete.addEventListener("click", ()=>{
+      const a = currentAssignment(); if(!a){ alert("未選擇作業"); return; }
+      if(!confirm(`確定要刪除「${a.title||"未命名"}」嗎？`)) return;
+      delete state.assignments[a.id];
+      state.order = state.order.filter(x=>x!==a.id);
+      state.currentId = state.order[0] || null;
+      save(); switchToDashboard();
+    });
+    btnClearStates.addEventListener("click", ()=>{
+      const a = currentAssignment(); if(!a) return;
+      if(!confirm("確定要把本作業 24 人全部重設為『未繳』嗎？")) return;
+      a.states = Array(24).fill(0);
+      save(); switchToDetail();
+    });
+
+    /* ============================================================
+       名單管理：收合、逐格編輯、一次貼上
+       ============================================================ */
+    btnToggleRoster.addEventListener("click", ()=>{
+      const show = rosterPanel.style.display === "none";
+      rosterPanel.style.display = show ? "block" : "none";
+      btnToggleRoster.innerHTML = show
+        ? '<i class="bi bi-chevron-double-up"></i> 收合名單管理'
+        : '<i class="bi bi-chevron-double-down"></i> 展開 / 收合 名單管理';
+    });
+
+    function renderRosterEditor(){
+      rosterGrid.innerHTML = "";
+      for(let i=1;i<=24;i++){
+        const div = document.createElement("div");
+        div.className = "roster-item";
+        const badge = document.createElement("div");
+        badge.className = "badge-no"; badge.textContent = i;
+        const ip = document.createElement("input");
+        ip.type="text"; ip.value = state.roster[i-1] || ""; ip.placeholder = `座號 ${i} 姓名`; ip.dataset.no = i;
+        div.appendChild(badge); div.appendChild(ip);
+        rosterGrid.appendChild(div);
+      }
+    }
+    function readRosterFromInputs(){
+      const names = [];
+      rosterGrid.querySelectorAll('input[type="text"]').forEach(ip=> names.push(ip.value.trim()));
+      while(names.length<24) names.push("");
+      return names.slice(0,24);
+    }
+    function applyBulkTextarea(){
+      const lines = (taBulk?.value||"").split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      const arr = new Array(24).fill("");
+      lines.forEach(line=>{
+        const m = line.match(/^(\d{1,2})\s+(.+)$/);
+        if(m){
+          const no = Math.min(24, Math.max(1, parseInt(m[1],10)));
+          arr[no-1] = m[2].trim();
+        }else{
+          const idx = arr.findIndex(x=>!x);
+          if(idx>-1) arr[idx] = line;
+        }
+      });
+      rosterGrid.querySelectorAll('input[type="text"]').forEach((ip,idx)=>{
+        if(arr[idx]) ip.value = arr[idx];
+      });
+    }
+
+    btnApplyBulk?.addEventListener("click", applyBulkTextarea);
+    btnRosterReset?.addEventListener("click", ()=>{
+      if(!confirm("確定要把名單重設為『預設名單』嗎？")) return;
+      state.roster = [...defaultRoster]; save(); renderRosterEditor(); alert("已重設為預設名單！");
+    });
+    btnRosterSave?.addEventListener("click", ()=>{
+      state.roster = readRosterFromInputs(); save();
+      alert("名單已儲存！在 24 點點頁面會立即生效。");
+      if(viewDetail.classList.contains("show")) switchToDetail();
+    });
+
+    /* ============================================================
+       🎛️ 介面縮放（XS~XL），記住設定
+       ============================================================ */
+    const scaleMap = {
+      1:{label:"XS（超小）", seat:40, font:12, gap:4,  pad:6,  title:18},
+      2:{label:"S（小）",    seat:46, font:13, gap:6,  pad:8,  title:19},
+      3:{label:"M（預設）",  seat:56, font:16, gap:10, pad:10, title:20},
+      4:{label:"L（大）",    seat:64, font:18, gap:12, pad:12, title:21},
+      5:{label:"XL（特大）", seat:72, font:20, gap:14, pad:14, title:22}
+    };
+    function applyScale(val){
+      const s = scaleMap[val] || scaleMap[3];
+      document.documentElement.style.setProperty("--seat", s.seat+"px");
+      document.documentElement.style.setProperty("--seat-font", s.font+"px");
+      document.documentElement.style.setProperty("--grid-gap", s.gap+"px");
+      document.documentElement.style.setProperty("--grid-pad", s.pad+"px");
+      document.documentElement.style.setProperty("--title-font", s.title+"px");
+      scaleLabel.textContent = s.label;
+      localStorage.setItem(scaleKey, String(val));
+    }
+    uiScale.addEventListener("input", e=> applyScale(e.target.value));
+    btnScaleReset.addEventListener("click", ()=>{ uiScale.value=3; applyScale(3); });
+
+    /* ============================================================
+       🚀 初始化
+       ============================================================ */
+    function init(){
+      ipDate.valueAsDate = new Date();
+      const savedScale = parseInt(localStorage.getItem(scaleKey)||"3",10);
+      uiScale.value = (savedScale>=1 && savedScale<=5)? savedScale:3;
+      applyScale(uiScale.value);
+      renderDashboard();
+      renderRosterEditor();
+    }
+    init();
+  </script>
+</body>
+</html>
